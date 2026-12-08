@@ -1,0 +1,31 @@
+{
+  "name": "gripper",
+  "api": "rdk:component:gripper",
+  "model": "viamdemo:schunk:gripper",
+  "attributes": {
+    "driver": "digital_io",
+    "timeout_ms": 3000,
+    "open_width_mm": 39,
+    "digital_io": {
+      "io": "ur",
+      "host": "<arm address>",
+      "open_output": "TO0",
+      "close_output": "TO1",
+      "open_sensor": "TI0",
+      "closed_sensor": "TI1",
+      "open_time_ms": 400,
+      "close_time_ms": 400
+    },
+    "geometry": {
+      "body_mm": { "x": 94, "y": 91, "z": 123 },
+      "finger_length_mm": 40,
+      "finger_width_mm": 20,
+      "finger_thickness_mm": 8
+    }
+  },
+  "frame": {
+    "parent": "arm",
+    "translation": { "x": 0, "y": 0, "z": "<flange to the center between the fingertips, mm>" },
+    "orientation": { "type": "ov_degrees", "value": { "x": 0, "y": 0, "z": 1, "th": 0 } }
+  }
+}

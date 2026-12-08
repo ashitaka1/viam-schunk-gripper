@@ -1,0 +1,20 @@
+{
+  "name": "gripper",
+  "api": "rdk:component:gripper",
+  "model": "viamdemo:schunk:gripper",
+  "attributes": {
+    "driver": "egk",
+    "timeout_ms": 10000,
+    "open_width_mm": 45,
+    "egk": {
+      "transport": "modbus_rtu",
+      "serial_path": "/dev/ttyUSB0",
+      "baud_rate": 115200,
+      "parity": "E",
+      "stop_bits": 1,
+      "device_id": 12,
+      "grip_force_percent": 50
+    }
+  },
+  "frame": { "parent": "arm", "translation": { "x": 0, "y": 0, "z": "<flange to the center between the fingertips, mm>" } }
+}

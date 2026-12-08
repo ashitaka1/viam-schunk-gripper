@@ -99,14 +99,14 @@ type EGKConfig struct {
 	ResponseTimeoutMS int `json:"response_timeout_ms,omitempty"`
 	PollIntervalMS    int `json:"poll_interval_ms,omitempty"`
 
-	GripForcePercent   float64 `json:"grip_force_percent,omitempty"`
-	GripSpeedMMPerSec  float64 `json:"grip_speed_mm_per_sec,omitempty"`
-	OpenSpeedMMPerSec  float64 `json:"open_speed_mm_per_sec,omitempty"`
-	PositionOffsetMM   float64 `json:"position_offset_mm,omitempty"`
-	UseGPE             *bool   `json:"use_gpe,omitempty"`
-	ReleaseBeforeOpen  *bool   `json:"release_before_open,omitempty"`
-	AutoAcknowledge    bool    `json:"auto_acknowledge,omitempty"`
-	CommandAckTimeoutM int     `json:"command_ack_timeout_ms,omitempty"`
+	GripForcePercent    float64 `json:"grip_force_percent,omitempty"`
+	GripSpeedMMPerSec   float64 `json:"grip_speed_mm_per_sec,omitempty"`
+	OpenSpeedMMPerSec   float64 `json:"open_speed_mm_per_sec,omitempty"`
+	PositionOffsetMM    float64 `json:"position_offset_mm,omitempty"`
+	UseGPE              *bool   `json:"use_gpe,omitempty"`
+	ReleaseBeforeOpen   *bool   `json:"release_before_open,omitempty"`
+	AutoAcknowledge     bool    `json:"auto_acknowledge,omitempty"`
+	CommandAckTimeoutMS int     `json:"command_ack_timeout_ms,omitempty"`
 }
 
 // defaultGripForcePercent is the grip force when the config gives none: half of
@@ -225,7 +225,7 @@ func (e *EGKConfig) driverConfig(c *Config) egk.Config {
 		ReleaseBeforeOpen: e.ReleaseBeforeOpen == nil || *e.ReleaseBeforeOpen,
 		AutoAcknowledge:   e.AutoAcknowledge,
 		PollInterval:      ms(e.PollIntervalMS),
-		AckTimeout:        ms(e.CommandAckTimeoutM),
+		AckTimeout:        ms(e.CommandAckTimeoutMS),
 		MoveTimeout:       c.timeout(),
 	}
 	if c.OpenWidthMM != nil {

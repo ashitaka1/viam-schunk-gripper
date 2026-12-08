@@ -1,0 +1,20 @@
+{
+  "name": "gripper",
+  "api": "rdk:component:gripper",
+  "model": "viamdemo:schunk:gripper",
+  "attributes": {
+    "driver": "digital_io",
+    "digital_io": {
+      "io": "board",
+      "board": "io-module",
+      "open_output": "DO1",
+      "close_output": "DO2",
+      "open_sensor": "DI1",
+      "closed_sensor": "DI2",
+      "open_time_ms": 400,
+      "close_time_ms": 400
+    }
+  },
+  "depends_on": ["io-module"],
+  "frame": { "parent": "arm", "translation": { "x": 0, "y": 0, "z": "<flange to the center between the fingertips, mm>" } }
+}
