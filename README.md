@@ -7,9 +7,9 @@ This module provides one Viam gripper component, `viamdemo:schunk:gripper` (`rdk
 | `digital_io` | Co-act EGP-C, and any gripper that one or two 24 V signals command | An open signal and a close signal, with optional sensor inputs. The signals are on the tool connector of a Universal Robots arm, or on a Viam board component. |
 | `egk` | EGU, EGK and EZU | The grippers' parameter protocol, over Modbus RTU or over the HTTP interface of the PROFINET, EtherNet/IP and EtherCAT variants. |
 
-The first target is the gripper of the M101-2026 build: a SCHUNK Co-act EGP-C 40-N-N-URID (ID 1326455) on the tool connector of a UR5e arm. The `digital_io` driver with `"io": "ur"` is the driver for it.
+The first target is a SCHUNK Co-act EGP-C 40-N-N-URID (ID 1326455) on the tool connector of a UR5e arm. The `digital_io` driver with `"io": "ur"` is the driver for it.
 
-The module was written without access to a gripper. Its tests run against simulated devices. Every fact that no document settles is marked UNVERIFIED in the code and is listed in [UNVERIFIED](#unverified), and [First power-on](#first-power-on) checks each one on the hardware in small steps.
+**The module has not run on hardware.** It was written without access to a gripper, and its tests run against simulated devices. Every fact that no document settles is marked UNVERIFIED in the code and is listed in [UNVERIFIED](#unverified), and [First power-on](#first-power-on) checks each one on the hardware in small steps.
 
 ## What the component does
 
@@ -92,7 +92,7 @@ The alternatives do not work on this stack:
 1. Installation > General > Tool I/O: "Controlled by" is set to User, the tool output voltage is 24 V, and Dual Pin Power is off (Dual Pin Power turns both tool outputs into supply pins).
 2. Tool I/O: the Digital Output Mode of tool outputs 0 and 1 matches the gripper's inputs. The manual lists them as NPN, which is the Sinking mode.
 3. The arm is in Remote Control mode. The control box accepts scripts only in this mode, and the `viam:universal-robots` module requires it too.
-4. Settings > Security > Services: the secondary client interface and RTDE are enabled, and ports 30002 and 30004 are not in the list of blocked inbound ports. The M101-2026 setup runbook's step 2 sets that list.
+4. Settings > Security > Services: the secondary client interface and RTDE are enabled, and ports 30002 and 30004 are not in the list of blocked inbound ports.
 5. The cell controller reaches the control box's address on the network.
 
 ## Configuration
