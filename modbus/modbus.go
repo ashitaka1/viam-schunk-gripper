@@ -168,11 +168,33 @@ func (c *Client) WriteMultipleRegisters(ctx context.Context, address uint16, dat
 	return nil
 }
 
+// errTimeout marks a response that did not arrive in time.
+var errTimeout = errors.New("modbus: no response within the timeout")
+
 // roundTrip sends the PDU and returns the response PDU. Any transport error
-// closes the stream, so the next request starts on a fresh one.
+// closes the stream, so the next request starts on a fresh one. When a stream
+// that an earlier request left open turns out to be dead, roundTrip dials
+// again and repeats the request once; it does not repeat after a timeout,
+// because the device may have acted on the request.
 func (c *Client) roundTrip(ctx context.Context, pdu []byte) ([]byte, error) {
 	c.mu.Lock()
 	defer c.mu.Unlock()
+	reused := c.conn != nil
+	resp, err := c.attempt(ctx, pdu)
+	var ex *ExceptionError
+	if err == nil || errors.As(err, &ex) {
+		return resp, err
+	}
+	_ = c.dropLocked()
+	if reused && !errors.Is(err, errTimeout) && ctx.Err() == nil {
+		if resp, err = c.attempt(ctx, pdu); err != nil && !errors.As(err, &ex) {
+			_ = c.dropLocked()
+		}
+	}
+	return resp, err
+}
+
+func (c *Client) attempt(ctx context.Context, pdu []byte) ([]byte, error) {
 	if err := ctx.Err(); err != nil {
 		return nil, err
 	}
@@ -187,21 +209,10 @@ func (c *Client) roundTrip(ctx context.Context, pdu []byte) ([]byte, error) {
 	if d, ok := ctx.Deadline(); ok && d.Before(deadline) {
 		deadline = d
 	}
-	var resp []byte
-	var err error
 	if c.framing == FramingTCP {
-		resp, err = c.roundTripTCP(pdu, deadline)
-	} else {
-		resp, err = c.roundTripRTU(pdu, deadline)
+		return c.roundTripTCP(pdu, deadline)
 	}
-	if err != nil {
-		var ex *ExceptionError
-		if !errors.As(err, &ex) {
-			_ = c.dropLocked()
-		}
-		return nil, err
-	}
-	return resp, nil
+	return c.roundTripRTU(pdu, deadline)
 }
 
 func (c *Client) roundTripTCP(pdu []byte, deadline time.Time) ([]byte, error) {
@@ -301,7 +312,7 @@ func readFull(conn Conn, buf []byte, deadline time.Time) error {
 	got := 0
 	for got < len(buf) {
 		if !time.Now().Before(deadline) {
-			return fmt.Errorf("modbus: no response within the timeout (%d of %d bytes)", got, len(buf))
+			return fmt.Errorf("%w (%d of %d bytes)", errTimeout, got, len(buf))
 		}
 		if err := conn.SetReadDeadline(deadline); err != nil {
 			return fmt.Errorf("modbus: set read deadline: %w", err)
@@ -311,7 +322,7 @@ func readFull(conn Conn, buf []byte, deadline time.Time) error {
 		if err != nil && got < len(buf) {
 			var timeout interface{ Timeout() bool }
 			if errors.As(err, &timeout) && timeout.Timeout() {
-				return fmt.Errorf("modbus: no response within the timeout (%d of %d bytes)", got, len(buf))
+				return fmt.Errorf("%w (%d of %d bytes)", errTimeout, got, len(buf))
 			}
 			return fmt.Errorf("modbus: read: %w", err)
 		}

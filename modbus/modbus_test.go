@@ -108,11 +108,8 @@ func TestClientReconnectsAfterADroppedConnection(t *testing.T) {
 		t.Fatal(err)
 	}
 	srv.DropConnections()
-	if _, err := client.ReadHoldingRegisters(ctx, base, 1); err == nil {
-		t.Fatal("read on a dropped connection succeeded")
-	}
 	if _, err := client.ReadHoldingRegisters(ctx, base, 1); err != nil {
-		t.Fatalf("read after reconnecting: %v", err)
+		t.Fatalf("read after the connection dropped: %v", err)
 	}
 }
 
