@@ -2,7 +2,7 @@
   "$schema": "https://dl.viam.dev/module.schema.json",
   "module_id": "viamdemo:schunk",
   "visibility": "private",
-  "url": "",
+  "url": "https://github.com/ashitaka1/viam-schunk-gripper",
   "description": "Viam gripper component for SCHUNK grippers: the Co-act EGP-C over 24 V digital signals, and the EGU, EGK and EZU over Modbus RTU or HTTP.",
   "models": [
     {
@@ -17,6 +17,8 @@
   "build": {
     "build": "make module.tar.gz",
     "path": "module.tar.gz",
-    "arch": ["linux/amd64"]
+    "arch": [
+      "linux/amd64"
+    ]
   }
 }
