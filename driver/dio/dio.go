@@ -79,6 +79,11 @@ type Config struct {
 	// ErrorResetPulse is how long Acknowledge keeps both outputs high.
 	// UNVERIFIED: the manual gives the 1/1 state but not a duration.
 	ErrorResetPulse time.Duration
+	// ResetBeforeOpen makes Open send the error reset (Acknowledge) before
+	// the open command. An EGP-C in its error state ignores open and close
+	// until it gets the reset, and with no sensor nothing can see that state.
+	// It needs an open output.
+	ResetBeforeOpen bool
 	// PollInterval is the time between sensor reads during a wait.
 	PollInterval time.Duration
 }
@@ -223,8 +228,14 @@ func (d *Driver) waitFor(ctx context.Context, gen uint64, limit time.Duration, d
 }
 
 // Open opens the jaws and waits for the open sensor, or for OpenTime when
-// there is none. The open output stays high afterward.
+// there is none. With ResetBeforeOpen it first sends the error reset, so jaws
+// that a fault latched shut open too. The open output stays high afterward.
 func (d *Driver) Open(ctx context.Context) error {
+	if d.cfg.ResetBeforeOpen && d.cfg.OpenOutput != "" {
+		if err := d.Acknowledge(ctx); err != nil {
+			return fmt.Errorf("send the error reset before opening: %w", err)
+		}
+	}
 	gen, err := d.command(ctx, false)
 	if err != nil {
 		return err

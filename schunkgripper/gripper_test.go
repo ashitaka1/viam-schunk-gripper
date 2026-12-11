@@ -452,6 +452,7 @@ func TestGeometryEnclosesBodyAndOpenFingers(t *testing.T) {
 }
 
 func TestValidate(t *testing.T) {
+	yes := true
 	tests := []struct {
 		name string
 		c    Config
@@ -466,6 +467,7 @@ func TestValidate(t *testing.T) {
 		{"egk rtu without path", Config{Driver: DriverEGK, EGK: &EGKConfig{Transport: "modbus_rtu"}}, "needs serial_path", nil},
 		{"egk rtu", Config{Driver: DriverEGK, EGK: &EGKConfig{Transport: "modbus_rtu", SerialPath: "/dev/ttyUSB0"}}, "", nil},
 		{"egk reference", Config{Driver: DriverEGK, ReferenceOnStart: true, EGK: &EGKConfig{Transport: "http", Host: "g"}}, "need no referencing", nil},
+		{"reset before open on a single signal", Config{Driver: DriverDigitalIO, DigitalIO: &DigitalIOConfig{IO: "ur", Host: "arm.local", SingleSignal: true, ResetBeforeOpen: &yes}}, "needs two signals", nil},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
@@ -475,6 +477,27 @@ func TestValidate(t *testing.T) {
 			}
 			if strings.Join(deps, ",") != strings.Join(tt.deps, ",") {
 				t.Fatalf("dependencies %v; want %v", deps, tt.deps)
+			}
+		})
+	}
+}
+
+func TestResetBeforeOpenDefaults(t *testing.T) {
+	no := false
+	tests := []struct {
+		name string
+		d    DigitalIOConfig
+		want bool
+	}{
+		{"unset on two signals", DigitalIOConfig{IO: "ur", Host: "arm.local"}, true},
+		{"set false", DigitalIOConfig{IO: "ur", Host: "arm.local", ResetBeforeOpen: &no}, false},
+		{"unset on a single signal", DigitalIOConfig{IO: "ur", Host: "arm.local", SingleSignal: true}, false},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			d := tt.d
+			if got := dioConfig(&Config{Driver: DriverDigitalIO, DigitalIO: &d}).ResetBeforeOpen; got != tt.want {
+				t.Fatalf("ResetBeforeOpen = %v; want %v", got, tt.want)
 			}
 		})
 	}

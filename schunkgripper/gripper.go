@@ -116,20 +116,7 @@ func buildDriver(deps resource.Dependencies, c *Config, logger logging.Logger) (
 	switch c.Driver {
 	case DriverDigitalIO:
 		d := c.DigitalIO
-		cfg := dio.Config{
-			OpenOutput:      d.OpenOutput,
-			CloseOutput:     d.CloseOutput,
-			OpenSensor:      d.OpenSensor,
-			ClosedSensor:    d.ClosedSensor,
-			PartSensor:      d.PartSensor,
-			OpenTime:        ms(d.OpenTimeMS),
-			CloseTime:       ms(d.CloseTimeMS),
-			SensorTimeout:   c.timeout(),
-			CommandPause:    ms(d.CommandPauseMS),
-			ErrorResetPulse: ms(d.ErrorResetPulseMS),
-			StopDeenergizes: d.StopDeenergizes == nil || *d.StopDeenergizes,
-			AssumeHeld:      d.AssumeHeld == nil || *d.AssumeHeld,
-		}
+		cfg := dioConfig(c)
 		var io dio.IO
 		if d.IO == "board" {
 			b, err := board.FromProvider(deps, d.Board)
@@ -352,4 +339,27 @@ func (g *Gripper) DoCommand(ctx context.Context, cmd map[string]interface{}) (ma
 func (g *Gripper) Close(ctx context.Context) error {
 	g.opMgr.CancelRunning(ctx)
 	return g.drv.Close(ctx)
+}
+
+// dioConfig is the digital_io driver's configuration from the attributes. The
+// bool attributes that are unset take their defaults: stop_deenergizes,
+// assume_held and reset_before_open are true, but reset_before_open is off for
+// a gripper with a single signal, which has no error reset.
+func dioConfig(c *Config) dio.Config {
+	d := c.DigitalIO
+	return dio.Config{
+		OpenOutput:      d.OpenOutput,
+		CloseOutput:     d.CloseOutput,
+		OpenSensor:      d.OpenSensor,
+		ClosedSensor:    d.ClosedSensor,
+		PartSensor:      d.PartSensor,
+		OpenTime:        ms(d.OpenTimeMS),
+		CloseTime:       ms(d.CloseTimeMS),
+		SensorTimeout:   c.timeout(),
+		CommandPause:    ms(d.CommandPauseMS),
+		ErrorResetPulse: ms(d.ErrorResetPulseMS),
+		StopDeenergizes: d.StopDeenergizes == nil || *d.StopDeenergizes,
+		AssumeHeld:      d.AssumeHeld == nil || *d.AssumeHeld,
+		ResetBeforeOpen: (d.ResetBeforeOpen == nil || *d.ResetBeforeOpen) && !d.SingleSignal,
+	}
 }

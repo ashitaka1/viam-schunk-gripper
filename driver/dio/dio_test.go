@@ -347,3 +347,41 @@ func TestBoardIO(t *testing.T) {
 		t.Fatalf("jaws at %.2f, want open", g.Position())
 	}
 }
+
+func TestOpenSendsTheErrorResetFirstWhenConfigured(t *testing.T) {
+	ctx := context.Background()
+	t.Run("with reset_before_open the reset comes before the open command", func(t *testing.T) {
+		g := diotest.NewGripper(stroke, false)
+		cfg := twoSignals()
+		cfg.ResetBeforeOpen = true
+		d := newDriver(t, g, cfg)
+		if _, err := d.Grab(ctx); err != nil {
+			t.Fatal(err)
+		}
+		if err := d.Open(ctx); err != nil {
+			t.Fatal(err)
+		}
+		if !g.SawBothHigh() {
+			t.Fatal("Open sent no error reset before opening")
+		}
+		if open, closing := g.Outputs(); !open || closing {
+			t.Fatalf("outputs open=%v close=%v after Open; want open high and close low", open, closing)
+		}
+		if open, _, _ := g.Sensors(); !open {
+			t.Fatalf("the open sensor is not active after Open; jaws at %.2f", g.Position())
+		}
+	})
+	t.Run("without it Open never sets both signals high", func(t *testing.T) {
+		g := diotest.NewGripper(stroke, false)
+		d := newDriver(t, g, twoSignals())
+		if _, err := d.Grab(ctx); err != nil {
+			t.Fatal(err)
+		}
+		if err := d.Open(ctx); err != nil {
+			t.Fatal(err)
+		}
+		if g.SawBothHigh() {
+			t.Fatal("Open sent the error reset with reset_before_open off")
+		}
+	})
+}
