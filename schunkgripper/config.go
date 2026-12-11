@@ -80,6 +80,7 @@ type DigitalIOConfig struct {
 	IOTimeoutMS       int   `json:"io_timeout_ms,omitempty"`
 	StopDeenergizes   *bool `json:"stop_deenergizes,omitempty"`
 	AssumeHeld        *bool `json:"assume_held,omitempty"`
+	ResetBeforeOpen   *bool `json:"reset_before_open,omitempty"`
 }
 
 // EGKConfig is the egk driver's section.
@@ -161,6 +162,9 @@ func (c *Config) Validate(path string) ([]string, []string, error) {
 		}
 		if d.SingleSignal && d.OpenOutput != "" {
 			return fail("digital_io.single_signal excludes open_output")
+		}
+		if d.SingleSignal && d.ResetBeforeOpen != nil && *d.ResetBeforeOpen {
+			return fail("digital_io.reset_before_open needs two signals: a gripper with a single signal has no error reset")
 		}
 	case DriverEGK:
 		e := c.EGK

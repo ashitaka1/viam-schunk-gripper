@@ -140,14 +140,17 @@ The gripper frame's origin is the center between the fingertips, its Z axis poin
 | `command_pause_ms` | int | 20 | The time with both outputs low between two commands. Values under 15 select 20. |
 | `stop_deenergizes` | bool | true | `Stop` sets both outputs low while the jaws move. |
 | `assume_held` | bool | true | What `Grab` returns when no sensor is configured. |
-| `error_reset_pulse_ms` | int | 100 | How long the `acknowledge` command keeps both outputs high. |
+| `error_reset_pulse_ms` | int | 100 | How long the error reset keeps both outputs high. |
+| `reset_before_open` | bool | true, false with `single_signal` | `Open` sends the error reset before the open command, so jaws that a fault latched shut open again. It adds about `error_reset_pulse_ms` plus two `command_pause_ms` to each `Open`. A gripper with a single signal has no error reset, and the module refuses `true` with `single_signal`. |
 | `io_timeout_ms` | int | 1000 | `ur` only: the longest wait for the control box to connect, to send data, and to confirm an output. |
 
 Pin names for `ur` are `TO0`, `TO1` (tool outputs), `DO0` to `DO7` (standard outputs), `CO0` to `CO7` (configurable outputs), `TI0`, `TI1`, `DI0` to `DI7` and `CI0` to `CI7`. Pin names for `board` are the board's own. A sensor name with a leading `!`, such as `"!TI1"`, is active low.
 
 `Grab` decides whether a part is held in this order: with a part sensor, the part sensor is active and the closed sensor is not; with a closed sensor only, the closed sensor is not active; with neither, `assume_held`, and `Meta.holding_known` is false.
 
-The driver sets the active output low and waits `command_pause_ms` before it sets the other output high, so the two outputs are high together only during the `acknowledge` command.
+The driver sets the active output low and waits `command_pause_ms` before it sets the other output high, so the two outputs are high together only during the error reset: in the `acknowledge` command, and at the start of each `Open` while `reset_before_open` is true.
+
+`reset_before_open` exists because an EGP-C in its error state ignores open and close until it gets the error reset or a power cycle (manual 7.7 and 7.8), and without sensors nothing can see that state. On a UR5e with no gripper sensors, the first pick after a protective stop went down with the jaws shut: the outputs were set and confirmed, and the gripper ignored them. An `Open` always ends a grip, so the reset, which de-energizes the drive, changes nothing else.
 
 Example for the Co-act EGP-C 40-N-N-URID ([`examples/egp-c-urid.json`](examples/egp-c-urid.json)):
 
